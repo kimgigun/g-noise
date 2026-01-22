@@ -1,11 +1,82 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/mock/mock_presets.dart';
+import '../domain/models/preset.dart';
+import '../domain/models/track.dart';
 import 'player_controller.dart';
 
 /// Main player state provider
 final playerProvider =
     StateNotifierProvider<PlayerController, PlayerState>((ref) {
   return PlayerController();
+});
+
+/// Preset management state
+class PresetState {
+  final List<Preset> builtInPresets;
+  final List<Preset> userPresets;
+
+  const PresetState({
+    this.builtInPresets = const [],
+    this.userPresets = const [],
+  });
+
+  List<Preset> get allPresets => [...builtInPresets, ...userPresets];
+
+  PresetState copyWith({
+    List<Preset>? builtInPresets,
+    List<Preset>? userPresets,
+  }) {
+    return PresetState(
+      builtInPresets: builtInPresets ?? this.builtInPresets,
+      userPresets: userPresets ?? this.userPresets,
+    );
+  }
+}
+
+class PresetController extends StateNotifier<PresetState> {
+  PresetController()
+      : super(const PresetState(
+          builtInPresets: MockPresets.builtInPresets,
+          userPresets: [],
+        ));
+
+  /// Save current mix as a new preset
+  void savePreset(String name, List<Track> tracks) {
+    final newPreset = Preset(
+      id: 'user_${DateTime.now().millisecondsSinceEpoch}',
+      name: name,
+      tracks: tracks,
+      isBuiltIn: false,
+    );
+    state = state.copyWith(
+      userPresets: [...state.userPresets, newPreset],
+    );
+  }
+
+  /// Delete a user preset
+  void deletePreset(String presetId) {
+    state = state.copyWith(
+      userPresets: state.userPresets.where((p) => p.id != presetId).toList(),
+    );
+  }
+
+  /// Update a user preset
+  void updatePreset(String presetId, String name, List<Track> tracks) {
+    state = state.copyWith(
+      userPresets: state.userPresets.map((p) {
+        if (p.id == presetId) {
+          return p.copyWith(name: name, tracks: tracks);
+        }
+        return p;
+      }).toList(),
+    );
+  }
+}
+
+final presetProvider =
+    StateNotifierProvider<PresetController, PresetState>((ref) {
+  return PresetController();
 });
 
 /// Settings state (dummy for MVP)

@@ -16,7 +16,11 @@ class MixerScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final playerState = ref.watch(playerProvider);
+    final presetState = ref.watch(presetProvider);
     final activeTrackIds = playerState.trackIds;
+
+    // Check if current mix matches any preset
+    final currentPresetId = playerState.currentPreset?.id;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -31,6 +35,15 @@ class MixerScreen extends ConsumerWidget {
       ),
       body: Column(
         children: [
+          // Preset chips
+          _PresetChips(
+            presets: presetState.allPresets,
+            currentPresetId: currentPresetId,
+            hasActiveTracks: playerState.currentPreset?.tracks.isNotEmpty ?? false,
+            onPresetTap: (preset) => _loadPreset(ref, preset),
+            onPresetLongPress: (preset) => _showPresetOptions(context, ref, preset),
+            onSaveTap: () => _showSaveDialog(context, ref, playerState),
+          ),
           // Sound grid
           Expanded(
             child: SingleChildScrollView(
@@ -79,6 +92,121 @@ class MixerScreen extends ConsumerWidget {
     );
   }
 
+  void _loadPreset(WidgetRef ref, Preset preset) {
+    ref.read(playerProvider.notifier).startPreset(preset);
+  }
+
+  void _showPresetOptions(BuildContext context, WidgetRef ref, Preset preset) {
+    if (preset.isBuiltIn) return; // Built-in presets cannot be deleted
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.textSecondary.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              preset.name,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${preset.tracks.length} sounds',
+              style: const TextStyle(
+                fontSize: 14,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ListTile(
+              leading: const Icon(Icons.delete_outline_rounded, color: Colors.red),
+              title: const Text('Delete Preset', style: TextStyle(color: Colors.red)),
+              onTap: () {
+                Navigator.pop(context);
+                ref.read(presetProvider.notifier).deletePreset(preset.id);
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showSaveDialog(BuildContext context, WidgetRef ref, playerState) {
+    final tracks = playerState.currentPreset?.tracks ?? [];
+    if (tracks.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Select sounds first to save as preset'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    final controller = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Save Preset'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'Preset name',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final name = controller.text.trim();
+              if (name.isNotEmpty) {
+                ref.read(presetProvider.notifier).savePreset(
+                  name,
+                  List<Track>.from(tracks),
+                );
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Preset "$name" saved'),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _toggleTrack(BuildContext context, WidgetRef ref, Track track) {
     final playerState = ref.read(playerProvider);
 
@@ -113,6 +241,128 @@ class MixerScreen extends ConsumerWidget {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => const SettingsScreen(),
+      ),
+    );
+  }
+}
+
+/// Preset chips row
+class _PresetChips extends StatelessWidget {
+  final List<Preset> presets;
+  final String? currentPresetId;
+  final bool hasActiveTracks;
+  final void Function(Preset) onPresetTap;
+  final void Function(Preset) onPresetLongPress;
+  final VoidCallback onSaveTap;
+
+  const _PresetChips({
+    required this.presets,
+    required this.currentPresetId,
+    required this.hasActiveTracks,
+    required this.onPresetTap,
+    required this.onPresetLongPress,
+    required this.onSaveTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 56,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border(
+          bottom: BorderSide(
+            color: AppColors.surfaceLight.withValues(alpha: 0.5),
+          ),
+        ),
+      ),
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        children: [
+          // Preset chips
+          ...presets.map((preset) {
+            final isSelected = preset.id == currentPresetId;
+            return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: GestureDetector(
+                onTap: () => onPresetTap(preset),
+                onLongPress: () => onPresetLongPress(preset),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: isSelected ? AppColors.primary : AppColors.surfaceLight,
+                    borderRadius: BorderRadius.circular(20),
+                    border: isSelected
+                        ? Border.all(color: AppColors.primary, width: 2)
+                        : null,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (!preset.isBuiltIn)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: Icon(
+                            Icons.person_rounded,
+                            size: 14,
+                            color: isSelected ? Colors.white : AppColors.textSecondary,
+                          ),
+                        ),
+                      Text(
+                        preset.name,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: isSelected ? Colors.white : AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+          // Save button
+          GestureDetector(
+            onTap: onSaveTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: hasActiveTracks
+                    ? AppColors.primary.withValues(alpha: 0.15)
+                    : AppColors.surfaceLight.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: hasActiveTracks
+                      ? AppColors.primary.withValues(alpha: 0.5)
+                      : AppColors.surfaceLight,
+                  width: 1,
+                  style: BorderStyle.solid,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.add_rounded,
+                    size: 16,
+                    color: hasActiveTracks ? AppColors.primary : AppColors.textSecondary,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Save',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: hasActiveTracks ? AppColors.primary : AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
