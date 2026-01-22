@@ -124,9 +124,7 @@ class MixerScreen extends ConsumerWidget {
         backgroundColor: AppColors.surface,
         title: const Text('Save changes?'),
         content: Text(
-          isUserPreset
-              ? 'You modified "${originalPreset.name}". Save changes?'
-              : 'You modified the preset. Save as new preset?',
+          'You modified "${originalPreset?.name ?? "preset"}". Save changes?',
         ),
         actions: [
           TextButton(
@@ -136,81 +134,27 @@ class MixerScreen extends ConsumerWidget {
             },
             child: const Text('Discard'),
           ),
-          if (isUserPreset)
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                // Update existing preset
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(context);
+              if (isUserPreset) {
+                // Update existing user preset
                 ref.read(presetProvider.notifier).updatePreset(
                   originalPreset.id,
                   originalPreset.name,
                   List<Track>.from(playerState.currentPreset!.tracks),
                 );
-                ref.read(playerProvider.notifier).clearModificationTracking();
-                onDiscard();
-              },
-              child: const Text('Update'),
-            ),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(context);
-              _showSaveAsNewDialog(context, ref, playerState, onDiscard);
-            },
-            child: const Text('Save as New'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showSaveAsNewDialog(
-    BuildContext context,
-    WidgetRef ref,
-    playerState,
-    VoidCallback onComplete,
-  ) {
-    final controller = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text('Save as New Preset'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'Preset name',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              onComplete();
-            },
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final name = controller.text.trim();
-              if (name.isNotEmpty) {
+              } else {
+                // Save as new preset for built-in presets
                 ref.read(presetProvider.notifier).savePreset(
-                  name,
+                  '${originalPreset?.name ?? "Custom"} (edited)',
                   List<Track>.from(playerState.currentPreset!.tracks),
                 );
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Preset "$name" saved'),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-                onComplete();
               }
+              ref.read(playerProvider.notifier).clearModificationTracking();
+              onDiscard();
             },
-            child: const Text('Save'),
+            child: Text(isUserPreset ? 'Update' : 'Save'),
           ),
         ],
       ),
