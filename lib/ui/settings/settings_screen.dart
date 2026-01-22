@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../state/providers.dart';
+import 'licenses_screen.dart';
 
 /// Settings screen
 class SettingsScreen extends ConsumerWidget {
@@ -81,7 +80,9 @@ class SettingsScreen extends ConsumerWidget {
                 Icons.chevron_right_rounded,
                 color: AppColors.textSecondary,
               ),
-              onTap: () => context.push(AppRoutes.licenses),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const LicensesScreen()),
+              ),
             ),
           ],
         ),
