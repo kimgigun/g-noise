@@ -6,24 +6,29 @@ import '../domain/models/track.dart';
 /// Player state
 class PlayerState {
   final Preset? currentPreset;
+  final Preset? originalPreset; // Original preset before modifications
   final bool isPlaying;
   final int? timerMinutes;
 
   const PlayerState({
     this.currentPreset,
+    this.originalPreset,
     this.isPlaying = false,
     this.timerMinutes,
   });
 
   PlayerState copyWith({
     Preset? currentPreset,
+    Preset? originalPreset,
     bool? isPlaying,
     int? timerMinutes,
     bool clearPreset = false,
     bool clearTimer = false,
+    bool clearOriginal = false,
   }) {
     return PlayerState(
       currentPreset: clearPreset ? null : (currentPreset ?? this.currentPreset),
+      originalPreset: clearOriginal ? null : (originalPreset ?? this.originalPreset),
       isPlaying: isPlaying ?? this.isPlaying,
       timerMinutes: clearTimer ? null : (timerMinutes ?? this.timerMinutes),
     );
@@ -35,6 +40,24 @@ class PlayerState {
 
   /// Check if a track is in current preset
   bool hasTrack(String trackId) => trackIds.contains(trackId);
+
+  /// Check if current preset was modified from the original
+  bool get isModified {
+    if (originalPreset == null || currentPreset == null) return false;
+    if (originalPreset!.tracks.length != currentPreset!.tracks.length) return true;
+
+    for (final track in currentPreset!.tracks) {
+      final originalTrack = originalPreset!.tracks
+          .where((t) => t.id == track.id);
+      if (originalTrack.isEmpty) return true;
+      if (originalTrack.first.volume != track.volume) return true;
+    }
+    return false;
+  }
+
+  /// Check if we loaded a saved preset (not a custom mix)
+  bool get isFromSavedPreset =>
+      originalPreset != null && !originalPreset!.id.startsWith('custom_');
 }
 
 /// Player controller notifier
@@ -45,9 +68,19 @@ class PlayerController extends StateNotifier<PlayerState> {
   void startPreset(Preset preset) {
     state = PlayerState(
       currentPreset: preset,
+      originalPreset: preset, // Save original for modification tracking
       isPlaying: true,
       timerMinutes: state.timerMinutes,
     );
+  }
+
+  /// Clear modification tracking (after save or discard)
+  void clearModificationTracking() {
+    if (state.currentPreset != null) {
+      state = state.copyWith(
+        originalPreset: state.currentPreset,
+      );
+    }
   }
 
   /// Toggle play/pause
@@ -135,5 +168,14 @@ class PlayerController extends StateNotifier<PlayerState> {
   /// Stop playback and clear preset
   void stop() {
     state = const PlayerState();
+  }
+
+  /// Revert to original preset (discard changes)
+  void revertToOriginal() {
+    if (state.originalPreset != null) {
+      state = state.copyWith(
+        currentPreset: state.originalPreset,
+      );
+    }
   }
 }

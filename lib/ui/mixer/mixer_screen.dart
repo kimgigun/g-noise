@@ -40,7 +40,8 @@ class MixerScreen extends ConsumerWidget {
             presets: presetState.allPresets,
             currentPresetId: currentPresetId,
             hasActiveTracks: playerState.currentPreset?.tracks.isNotEmpty ?? false,
-            onPresetTap: (preset) => _loadPreset(ref, preset),
+            isModified: playerState.isModified,
+            onPresetTap: (preset) => _onPresetTap(context, ref, preset),
             onPresetLongPress: (preset) => _showPresetOptions(context, ref, preset),
             onSaveTap: () => _showSaveDialog(context, ref, playerState),
           ),
@@ -92,8 +93,128 @@ class MixerScreen extends ConsumerWidget {
     );
   }
 
-  void _loadPreset(WidgetRef ref, Preset preset) {
-    ref.read(playerProvider.notifier).startPreset(preset);
+  void _onPresetTap(BuildContext context, WidgetRef ref, Preset preset) {
+    final playerState = ref.read(playerProvider);
+
+    // Check if current preset was modified
+    if (playerState.isModified && playerState.isFromSavedPreset) {
+      _showModificationDialog(
+        context,
+        ref,
+        playerState,
+        onDiscard: () => ref.read(playerProvider.notifier).startPreset(preset),
+      );
+    } else {
+      ref.read(playerProvider.notifier).startPreset(preset);
+    }
+  }
+
+  void _showModificationDialog(
+    BuildContext context,
+    WidgetRef ref,
+    playerState, {
+    required VoidCallback onDiscard,
+  }) {
+    final originalPreset = playerState.originalPreset;
+    final isUserPreset = originalPreset != null && !originalPreset.isBuiltIn;
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Save changes?'),
+        content: Text(
+          isUserPreset
+              ? 'You modified "${originalPreset.name}". Save changes?'
+              : 'You modified the preset. Save as new preset?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              onDiscard();
+            },
+            child: const Text('Discard'),
+          ),
+          if (isUserPreset)
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                // Update existing preset
+                ref.read(presetProvider.notifier).updatePreset(
+                  originalPreset.id,
+                  originalPreset.name,
+                  List<Track>.from(playerState.currentPreset!.tracks),
+                );
+                ref.read(playerProvider.notifier).clearModificationTracking();
+                onDiscard();
+              },
+              child: const Text('Update'),
+            ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _showSaveAsNewDialog(context, ref, playerState, onDiscard);
+            },
+            child: const Text('Save as New'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showSaveAsNewDialog(
+    BuildContext context,
+    WidgetRef ref,
+    playerState,
+    VoidCallback onComplete,
+  ) {
+    final controller = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Save as New Preset'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'Preset name',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              onComplete();
+            },
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final name = controller.text.trim();
+              if (name.isNotEmpty) {
+                ref.read(presetProvider.notifier).savePreset(
+                  name,
+                  List<Track>.from(playerState.currentPreset!.tracks),
+                );
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Preset "$name" saved'),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+                onComplete();
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showPresetOptions(BuildContext context, WidgetRef ref, Preset preset) {
@@ -251,6 +372,7 @@ class _PresetChips extends StatelessWidget {
   final List<Preset> presets;
   final String? currentPresetId;
   final bool hasActiveTracks;
+  final bool isModified;
   final void Function(Preset) onPresetTap;
   final void Function(Preset) onPresetLongPress;
   final VoidCallback onSaveTap;
@@ -259,6 +381,7 @@ class _PresetChips extends StatelessWidget {
     required this.presets,
     required this.currentPresetId,
     required this.hasActiveTracks,
+    required this.isModified,
     required this.onPresetTap,
     required this.onPresetLongPress,
     required this.onSaveTap,
@@ -283,6 +406,7 @@ class _PresetChips extends StatelessWidget {
           // Preset chips
           ...presets.map((preset) {
             final isSelected = preset.id == currentPresetId;
+            final showModified = isSelected && isModified;
             return Padding(
               padding: const EdgeInsets.only(right: 8),
               child: GestureDetector(
@@ -310,7 +434,7 @@ class _PresetChips extends StatelessWidget {
                           ),
                         ),
                       Text(
-                        preset.name,
+                        preset.name + (showModified ? ' *' : ''),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
