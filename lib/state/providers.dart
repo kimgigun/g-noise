@@ -61,16 +61,30 @@ class PresetController extends StateNotifier<PresetState> {
     );
   }
 
-  /// Update a user preset
+  /// Update any preset (built-in or user)
   void updatePreset(String presetId, String name, List<Track> tracks) {
-    state = state.copyWith(
-      userPresets: state.userPresets.map((p) {
-        if (p.id == presetId) {
-          return p.copyWith(name: name, tracks: tracks);
-        }
-        return p;
-      }).toList(),
-    );
+    // Check if it's a built-in preset
+    final isBuiltIn = state.builtInPresets.any((p) => p.id == presetId);
+
+    if (isBuiltIn) {
+      state = state.copyWith(
+        builtInPresets: state.builtInPresets.map((p) {
+          if (p.id == presetId) {
+            return p.copyWith(name: name, tracks: tracks);
+          }
+          return p;
+        }).toList(),
+      );
+    } else {
+      state = state.copyWith(
+        userPresets: state.userPresets.map((p) {
+          if (p.id == presetId) {
+            return p.copyWith(name: name, tracks: tracks);
+          }
+          return p;
+        }).toList(),
+      );
+    }
   }
 }
 

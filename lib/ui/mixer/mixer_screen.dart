@@ -116,7 +116,6 @@ class MixerScreen extends ConsumerWidget {
     required VoidCallback onDiscard,
   }) {
     final originalPreset = playerState.originalPreset;
-    final isUserPreset = originalPreset != null && !originalPreset.isBuiltIn;
 
     showDialog(
       context: context,
@@ -137,24 +136,16 @@ class MixerScreen extends ConsumerWidget {
           FilledButton(
             onPressed: () {
               Navigator.pop(context);
-              if (isUserPreset) {
-                // Update existing user preset
-                ref.read(presetProvider.notifier).updatePreset(
-                  originalPreset.id,
-                  originalPreset.name,
-                  List<Track>.from(playerState.currentPreset!.tracks),
-                );
-              } else {
-                // Save as new preset for built-in presets
-                ref.read(presetProvider.notifier).savePreset(
-                  '${originalPreset?.name ?? "Custom"} (edited)',
-                  List<Track>.from(playerState.currentPreset!.tracks),
-                );
-              }
+              // Update the preset (works for both built-in and user presets)
+              ref.read(presetProvider.notifier).updatePreset(
+                originalPreset!.id,
+                originalPreset.name,
+                List<Track>.from(playerState.currentPreset!.tracks),
+              );
               ref.read(playerProvider.notifier).clearModificationTracking();
               onDiscard();
             },
-            child: Text(isUserPreset ? 'Update' : 'Save'),
+            child: const Text('Update'),
           ),
         ],
       ),
