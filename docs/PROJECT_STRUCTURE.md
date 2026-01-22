@@ -60,34 +60,27 @@ lib/data/mock/
 ```
 lib/state/
 ├── player_controller.dart   # 플레이어 상태 & 로직
+├── settings_controller.dart # 설정 상태 & 로직
 └── providers.dart           # Riverpod Provider 정의
 ```
 
 **PlayerController 주요 메서드**:
-- `startPreset(preset)` - 프리셋 재생 시작
 - `togglePlay()` - 재생/일시정지
 - `setTimer(minutes)` - 타이머 설정
-- `addTrack(track)` - 트랙 추가
+- `addTrack(track)` - 트랙 추가 (최대 4개 제한)
 - `removeTrack(trackId)` - 트랙 삭제
 - `setTrackVolume(trackId, volume)` - 볼륨 조절
+- `stop()` - 정지 (모든 트랙 제거)
 
 ### ui/ - 화면 위젯
 
 ```
 lib/ui/
-├── shell/
-│   └── tab_shell.dart       # 하단 탭 네비게이션
-├── home/
-│   └── home_screen.dart     # 홈 화면 (Quick Start)
+├── mixer/
+│   └── mixer_screen.dart    # 메인 믹서 화면 (사운드 그리드 + 컨트롤바)
 ├── player/
-│   ├── player_screen.dart   # 플레이어 화면
 │   └── widgets/
-│       ├── track_tile.dart  # 트랙 타일 (볼륨 슬라이더)
 │       └── timer_sheet.dart # 타이머 바텀시트
-├── presets/
-│   └── presets_screen.dart  # 프리셋 목록 화면
-├── library/
-│   └── library_screen.dart  # 사운드 라이브러리 화면
 └── settings/
     ├── settings_screen.dart # 설정 화면
     └── licenses_screen.dart # 오픈소스 라이선스
@@ -150,20 +143,31 @@ void main() {
 ## 화면 흐름
 
 ```
-┌─────────────────────────────────────────────────┐
-│                   TabShell                       │
-│  ┌─────────┬─────────┬─────────┬─────────┐     │
-│  │  Home   │ Presets │ Library │Settings │     │
-│  └────┬────┴────┬────┴────┬────┴────┬────┘     │
-│       │         │         │         │           │
-│       ▼         ▼         ▼         ▼           │
-│   HomeScreen  PresetsScreen LibraryScreen SettingsScreen
-│       │         │                               │
-│       └────┬────┘                               │
-│            ▼                                    │
-│      PlayerScreen ◄─────────────────────────────┤
-│       (모달)                                     │
-└─────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────┐
+│                        MixerScreen                          │
+│  ┌───────────────────────────────────────────────────────┐  │
+│  │                    Sound Grid                          │  │
+│  │  ┌─────────────────────────────────────────────────┐  │  │
+│  │  │  Noise Section                                   │  │  │
+│  │  │  [White] [Pink] [Brown]                          │  │  │
+│  │  └─────────────────────────────────────────────────┘  │  │
+│  │  ┌─────────────────────────────────────────────────┐  │  │
+│  │  │  Ambience Section                                │  │  │
+│  │  │  [Rain] [Wind] [Waves] [Forest] [Fire] ...       │  │  │
+│  │  └─────────────────────────────────────────────────┘  │  │
+│  └───────────────────────────────────────────────────────┘  │
+│  ┌───────────────────────────────────────────────────────┐  │
+│  │              Bottom Control Bar                       │  │
+│  │         [Stop]    [▶ Play]    [Timer]                │  │
+│  └───────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────┘
+         │                                    │
+         │ Settings 버튼                      │ Timer 버튼
+         ▼                                    ▼
+   SettingsScreen                       TimerSheet
+         │                              (바텀시트)
+         ▼
+   LicensesScreen
 ```
 
 ---
@@ -198,9 +202,28 @@ ref.read(playerProvider.notifier).togglePlay();
 
 | 하고 싶은 것 | 수정할 파일 |
 |------------|-----------|
-| 새 화면 추가 | `lib/ui/새폴더/새화면.dart` + `router.dart` |
+| 새 사운드 추가 | `lib/data/mock/mock_library.dart` |
 | 색상 변경 | `lib/app/theme.dart` |
-| 새 트랙 추가 | `lib/data/mock/mock_library.dart` |
-| 새 프리셋 추가 | `lib/data/mock/mock_presets.dart` |
+| 새 화면 추가 | `lib/ui/새폴더/새화면.dart` + `router.dart` |
 | 플레이어 로직 수정 | `lib/state/player_controller.dart` |
+| 설정 항목 추가 | `lib/state/settings_controller.dart` + `settings_screen.dart` |
 | 패키지 추가 | `pubspec.yaml` → `flutter pub get` |
+
+---
+
+## MixerScreen 주요 기능
+
+### 사운드 그리드
+- **탭**: 사운드 on/off 토글
+- **슬라이더**: 활성화된 사운드의 볼륨 조절 (0.0 ~ 1.0)
+- **최대 4개**: 동시에 4개까지 사운드 믹싱 가능
+
+### 하단 컨트롤 바
+- **Stop**: 모든 사운드 정지
+- **Play/Pause**: 재생/일시정지 토글
+- **Timer**: 15/30/45/60/90분 타이머 설정
+
+### 설정 화면 (Settings)
+- Auto-load last preset: 마지막 상태 자동 복원
+- Pause on unplug: 이어폰 분리 시 자동 일시정지
+- Timer ends: 타이머 종료 시 동작 설정
