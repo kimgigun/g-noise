@@ -26,7 +26,7 @@ class MixerScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Healing White Noise'),
+        title: const Text('힐링노이즈'),
         actions: [
           IconButton(
             onPressed: () => _openSettings(context),
