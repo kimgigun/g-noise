@@ -8,7 +8,7 @@ import '../ui/settings/licenses_screen.dart';
 /// Navigation keys
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
-/// App router configuration - simplified single screen
+/// App router configuration
 final appRouter = GoRouter(
   navigatorKey: rootNavigatorKey,
   initialLocation: '/',

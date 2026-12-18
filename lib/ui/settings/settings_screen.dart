@@ -1,18 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
-import '../../state/providers.dart';
 import 'licenses_screen.dart';
 
 /// Settings screen
-class SettingsScreen extends ConsumerWidget {
+class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(settingsProvider);
-
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
@@ -21,48 +17,6 @@ class SettingsScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const _SectionHeader(title: 'Playback'),
-            const SizedBox(height: 12),
-            _SettingsTile(
-              icon: Icons.history_rounded,
-              title: 'Auto-load last preset',
-              subtitle: 'Resume your last session on app start',
-              trailing: Switch(
-                value: settings.autoLoadLastPreset,
-                onChanged: (value) {
-                  ref
-                      .read(settingsProvider.notifier)
-                      .setAutoLoadLastPreset(value);
-                },
-              ),
-            ),
-            const SizedBox(height: 8),
-            _SettingsTile(
-              icon: Icons.headphones_rounded,
-              title: 'Pause on unplug',
-              subtitle: 'Pause when headphones are disconnected',
-              trailing: Switch(
-                value: settings.pauseOnUnplug,
-                onChanged: (value) {
-                  ref.read(settingsProvider.notifier).setPauseOnUnplug(value);
-                },
-              ),
-            ),
-            const SizedBox(height: 8),
-            _SettingsTile(
-              icon: Icons.timer_off_rounded,
-              title: 'Timer ends: Stop playback',
-              subtitle: 'Stop playing when timer finishes',
-              trailing: Switch(
-                value: settings.timerStopsPlayback,
-                onChanged: (value) {
-                  ref
-                      .read(settingsProvider.notifier)
-                      .setTimerStopsPlayback(value);
-                },
-              ),
-            ),
-            const SizedBox(height: 32),
             const _SectionHeader(title: 'About'),
             const SizedBox(height: 12),
             const _SettingsTile(
@@ -143,7 +97,7 @@ class _SettingsTile extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.15),
+                  color: AppColors.primary.withOpacity(0.15),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(

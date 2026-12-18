@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/models/preset.dart';
 import '../domain/models/track.dart';
+import '../services/audio_service.dart';
 
 /// Player state
 class PlayerState {
@@ -62,16 +63,28 @@ class PlayerState {
 
 /// Player controller notifier
 class PlayerController extends StateNotifier<PlayerState> {
-  PlayerController() : super(const PlayerState());
+  final AudioService _audioService;
+
+  PlayerController(this._audioService) : super(const PlayerState());
 
   /// Start playing a preset
   void startPreset(Preset preset) {
+    // Stop all current tracks
+    _audioService.stopAll();
+
     state = PlayerState(
       currentPreset: preset,
       originalPreset: preset, // Save original for modification tracking
       isPlaying: true,
       timerMinutes: state.timerMinutes,
     );
+
+    // Play all tracks in the preset
+    for (final track in preset.tracks) {
+      if (track.assetPath != null) {
+        _audioService.playTrack(track);
+      }
+    }
   }
 
   /// Clear modification tracking (after save or discard)
@@ -86,7 +99,15 @@ class PlayerController extends StateNotifier<PlayerState> {
   /// Toggle play/pause
   void togglePlay() {
     if (state.currentPreset == null) return;
-    state = state.copyWith(isPlaying: !state.isPlaying);
+
+    final newIsPlaying = !state.isPlaying;
+    state = state.copyWith(isPlaying: newIsPlaying);
+
+    if (newIsPlaying) {
+      _audioService.resumeAll();
+    } else {
+      _audioService.pauseAll();
+    }
   }
 
   /// Set timer (null = OFF)
@@ -112,6 +133,10 @@ class PlayerController extends StateNotifier<PlayerState> {
         ),
         isPlaying: true,
       );
+      // Play the track
+      if (track.assetPath != null) {
+        _audioService.playTrack(track);
+      }
       return true;
     }
 
@@ -128,6 +153,11 @@ class PlayerController extends StateNotifier<PlayerState> {
     state = state.copyWith(
       currentPreset: preset.copyWith(tracks: updatedTracks),
     );
+
+    // Play the new track
+    if (track.assetPath != null && state.isPlaying) {
+      _audioService.playTrack(track);
+    }
     return true;
   }
 
@@ -135,6 +165,9 @@ class PlayerController extends StateNotifier<PlayerState> {
   void removeTrack(String trackId) {
     final preset = state.currentPreset;
     if (preset == null) return;
+
+    // Stop the track audio
+    _audioService.stopTrack(trackId);
 
     final updatedTracks =
         preset.tracks.where((t) => t.id != trackId).toList();
@@ -153,9 +186,14 @@ class PlayerController extends StateNotifier<PlayerState> {
     final preset = state.currentPreset;
     if (preset == null) return;
 
+    final clampedVolume = volume.clamp(0.0, 1.0);
+
+    // Update audio volume
+    _audioService.setTrackVolume(trackId, clampedVolume);
+
     final updatedTracks = preset.tracks.map((t) {
       if (t.id == trackId) {
-        return t.copyWith(volume: volume.clamp(0.0, 1.0));
+        return t.copyWith(volume: clampedVolume);
       }
       return t;
     }).toList();
@@ -167,6 +205,7 @@ class PlayerController extends StateNotifier<PlayerState> {
 
   /// Stop playback and clear preset
   void stop() {
+    _audioService.stopAll();
     state = const PlayerState();
   }
 

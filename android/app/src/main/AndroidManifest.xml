@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="G-Noise"
+        android:label="힐링노이즈"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
