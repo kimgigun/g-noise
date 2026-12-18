@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/mock/mock_presets.dart';
 import '../domain/models/preset.dart';
 import '../domain/models/track.dart';
+import '../services/audio_service.dart';
 import 'player_controller.dart';
 
 /// Main player state provider
 final playerProvider =
     StateNotifierProvider<PlayerController, PlayerState>((ref) {
-  return PlayerController();
+  final audioService = ref.watch(audioServiceProvider);
+  return PlayerController(audioService);
 });
 
 /// Preset management state

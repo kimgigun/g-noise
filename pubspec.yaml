@@ -1,7 +1,7 @@
 name: g_noise
-description: White noise and ambient sound mixer app
+description: Healing White Noise - ambient sound mixer for focus and relaxation
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.4+7
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -12,11 +12,23 @@ dependencies:
   flutter_riverpod: ^2.4.9
   go_router: ^13.0.0
   cupertino_icons: ^1.0.6
+  just_audio: ^0.9.40
+  font_awesome_flutter: 10.4.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^3.0.1
+  flutter_launcher_icons: ^0.13.1
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/app_icon.png"
+  adaptive_icon_background: "#C8E0E8"
+  adaptive_icon_foreground: "assets/app_icon.png"
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/sounds/

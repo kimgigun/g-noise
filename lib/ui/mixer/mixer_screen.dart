@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../../app/theme.dart';
 import '../../data/mock/mock_library.dart';
@@ -25,7 +26,7 @@ class MixerScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('G-Noise'),
+        title: const Text('Healing White Noise'),
         actions: [
           IconButton(
             onPressed: () => _openSettings(context),
@@ -49,35 +50,14 @@ class MixerScreen extends ConsumerWidget {
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Noise section
-                  const _SectionLabel(label: 'Noise'),
-                  const SizedBox(height: 12),
-                  _SoundGrid(
-                    tracks: MockLibrary.noiseTracks,
-                    activeTrackIds: activeTrackIds,
-                    playerState: playerState,
-                    onToggle: (track) => _toggleTrack(context, ref, track),
-                    onVolumeChanged: (trackId, volume) {
-                      ref.read(playerProvider.notifier).setTrackVolume(trackId, volume);
-                    },
-                  ),
-                  const SizedBox(height: 24),
-                  // Ambience section
-                  const _SectionLabel(label: 'Ambience'),
-                  const SizedBox(height: 12),
-                  _SoundGrid(
-                    tracks: MockLibrary.ambienceTracks,
-                    activeTrackIds: activeTrackIds,
-                    playerState: playerState,
-                    onToggle: (track) => _toggleTrack(context, ref, track),
-                    onVolumeChanged: (trackId, volume) {
-                      ref.read(playerProvider.notifier).setTrackVolume(trackId, volume);
-                    },
-                  ),
-                ],
+              child: _SoundGrid(
+                tracks: MockLibrary.ambienceTracks,
+                activeTrackIds: activeTrackIds,
+                playerState: playerState,
+                onToggle: (track) => _toggleTrack(context, ref, track),
+                onVolumeChanged: (trackId, volume) {
+                  ref.read(playerProvider.notifier).setTrackVolume(trackId, volume);
+                },
               ),
             ),
           ),
@@ -170,7 +150,7 @@ class MixerScreen extends ConsumerWidget {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.textSecondary.withValues(alpha: 0.3),
+                color: AppColors.textSecondary.withOpacity(0.3),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -330,7 +310,7 @@ class _PresetChips extends StatelessWidget {
         color: AppColors.surface,
         border: Border(
           bottom: BorderSide(
-            color: AppColors.surfaceLight.withValues(alpha: 0.5),
+            color: AppColors.surfaceLight.withOpacity(0.5),
           ),
         ),
       ),
@@ -389,12 +369,12 @@ class _PresetChips extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: hasActiveTracks
-                    ? AppColors.primary.withValues(alpha: 0.15)
-                    : AppColors.surfaceLight.withValues(alpha: 0.5),
+                    ? AppColors.primary.withOpacity(0.15)
+                    : AppColors.surfaceLight.withOpacity(0.5),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: hasActiveTracks
-                      ? AppColors.primary.withValues(alpha: 0.5)
+                      ? AppColors.primary.withOpacity(0.5)
                       : AppColors.surfaceLight,
                   width: 1,
                   style: BorderStyle.solid,
@@ -519,12 +499,6 @@ class _SoundTile extends StatelessWidget {
 
   IconData _getTrackIcon() {
     switch (track.id) {
-      case 'white_noise':
-        return Icons.blur_on_rounded;
-      case 'pink_noise':
-        return Icons.blur_circular_rounded;
-      case 'brown_noise':
-        return Icons.waves_rounded;
       case 'rain':
         return Icons.water_drop_rounded;
       case 'wind':
@@ -539,12 +513,24 @@ class _SoundTile extends StatelessWidget {
         return Icons.coffee_rounded;
       case 'train':
         return Icons.train_rounded;
-      case 'fan':
-        return Icons.mode_fan_off_rounded;
       case 'city':
         return Icons.location_city_rounded;
       case 'keyboard':
         return Icons.keyboard_rounded;
+      case 'summer_evening':
+        return Icons.nights_stay_rounded;
+      case 'night_bug':
+        return Icons.bug_report_rounded;
+      case 'bird':
+        return FontAwesomeIcons.dove;
+      case 'meditation':
+        return Icons.self_improvement_rounded;
+      case 'lullaby1':
+        return Icons.music_note_rounded;
+      case 'lullaby2':
+        return Icons.music_note_rounded;
+      case 'lullaby3':
+        return Icons.music_note_rounded;
       default:
         return Icons.music_note_rounded;
     }
@@ -592,7 +578,7 @@ class _SoundTile extends StatelessWidget {
                     thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
                     overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
                     activeTrackColor: Colors.white,
-                    inactiveTrackColor: Colors.white.withValues(alpha: 0.3),
+                    inactiveTrackColor: Colors.white.withOpacity(0.3),
                     thumbColor: Colors.white,
                   ),
                   child: Slider(
@@ -637,7 +623,7 @@ class _BottomControlBar extends StatelessWidget {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
+            color: Colors.black.withOpacity(0.2),
             blurRadius: 10,
             offset: const Offset(0, -2),
           ),
@@ -686,7 +672,7 @@ class _BottomControlBar extends StatelessWidget {
                       boxShadow: hasActiveSounds
                           ? [
                               BoxShadow(
-                                color: AppColors.primary.withValues(alpha: 0.4),
+                                color: AppColors.primary.withOpacity(0.4),
                                 blurRadius: 16,
                                 offset: const Offset(0, 4),
                               ),
@@ -747,7 +733,7 @@ class _ControlButton extends StatelessWidget {
             height: 48,
             decoration: BoxDecoration(
               color: isActive
-                  ? AppColors.primary.withValues(alpha: 0.2)
+                  ? AppColors.primary.withOpacity(0.2)
                   : AppColors.surfaceLight,
               borderRadius: BorderRadius.circular(12),
             ),
@@ -755,7 +741,7 @@ class _ControlButton extends StatelessWidget {
               icon,
               color: enabled
                   ? (isActive ? AppColors.primary : AppColors.textPrimary)
-                  : AppColors.textSecondary.withValues(alpha: 0.5),
+                  : AppColors.textSecondary.withOpacity(0.5),
               size: 24,
             ),
           ),
@@ -766,7 +752,7 @@ class _ControlButton extends StatelessWidget {
               fontSize: 11,
               color: enabled
                   ? (isActive ? AppColors.primary : AppColors.textSecondary)
-                  : AppColors.textSecondary.withValues(alpha: 0.5),
+                  : AppColors.textSecondary.withOpacity(0.5),
             ),
           ),
         ],

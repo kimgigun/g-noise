@@ -17,6 +17,12 @@ class LicensesScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: const [
             _LicenseCard(
+              name: 'just_audio',
+              version: '0.9.40',
+              license: 'MIT License',
+            ),
+            SizedBox(height: 12),
+            _LicenseCard(
               name: 'flutter_riverpod',
               version: '2.4.9',
               license: 'MIT License',
@@ -26,6 +32,12 @@ class LicensesScreen extends StatelessWidget {
               name: 'go_router',
               version: '13.0.0',
               license: 'BSD-3-Clause',
+            ),
+            SizedBox(height: 12),
+            _LicenseCard(
+              name: 'font_awesome_flutter',
+              version: '10.4.0',
+              license: 'MIT License',
             ),
             SizedBox(height: 12),
             _LicenseCard(
@@ -102,7 +114,7 @@ class _LicenseCard extends StatelessWidget {
               vertical: 4,
             ),
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.15),
+              color: AppColors.primary.withOpacity(0.15),
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
