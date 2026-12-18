@@ -522,7 +522,7 @@ class _SoundTile extends StatelessWidget {
       case 'night_bug':
         return Icons.bug_report_rounded;
       case 'bird':
-        return FontAwesomeIcons.dove;
+        return FontAwesomeIcons.dove.data;
       case 'meditation':
         return Icons.self_improvement_rounded;
       case 'lullaby1':
